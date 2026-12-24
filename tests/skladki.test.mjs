@@ -143,6 +143,24 @@ test("statusy: brak / częściowo / opłacone (próg dueNow włącznie)", () => 
   assert.deepEqual(st, { "Alfa Ala": "paid", "Beta Bartek": "partial", "Gamma Gosia": "none" });
 });
 
+test("regresja: wpłaty z groszami sumujące się do progu dają „Opłacone”", () => {
+  // 78,60 + 56,05 + 15,35 = 150,00, ale w liczbach zmiennoprzecinkowych 149,99999999999997.
+  const page = render({ src: fake([["s1", 78.6], ["s1", 56.05], ["s1", 15.35]]) });
+  const row = page.rows.find((r) => r.name === "Alfa Ala");
+  assert.equal(row.status, "paid");
+  assert.equal(parseZl(row.amount), 150);
+});
+
+test("regresja: saldo zerowe nie wyświetla się jako „−0,00 zł”", () => {
+  // Wpłaty 78,60 + 56,05 + 15,35 minus wydatek 150,00 = −2,8e−14 we floatach.
+  const src = fake([["s1", 78.6], ["s2", 56.05], ["s3", 15.35]], [[150, 1]]);
+  const page = render({ src, view: "wydatki" });
+  for (const id of ["currentBalance", "balanceS1Value", "balanceS2Value"]) {
+    assert.doesNotMatch(page.text(id), /^[-−]/, `${id}: ${page.text(id)}`);
+    assert.equal(parseZl(page.text(id)), 0, id);
+  }
+});
+
 test("strona ma jeden skrypt z danymi (harness czyta właściwy)", () => {
   assert.equal(HTML.split("<script>").length - 1, 1);
 });

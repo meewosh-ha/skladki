@@ -551,14 +551,21 @@
   // Obie grupy domyślnie rozwinięte — zwijanie jest tylko opcją użytkownika (toggle).
   var groupCollapsed = { settled: false, owing: false };
 
+  // Kwoty liczymy w groszach (liczby całkowite): suma ułamków dziesiętnych we
+  // floatach daje np. 78,60 + 56,05 + 15,35 = 149,99999999999997, co psuło
+  // status „Opłacone” i pokazywało saldo zerowe jako „-0,00 zł”.
+  function grosze(n){ return Math.round(n * 100); }
+  function sumAmounts(list){
+    return list.reduce(function(sum, x){ return sum + grosze(x.amount); }, 0) / 100;
+  }
+
   function money(n){
+    n = grosze(n) / 100 || 0; // || 0 zamienia -0 na 0
     return n.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
   }
 
   function paidFor(studentId, categoryId){
-    return PAYMENTS
-      .filter(function(p){ return p.studentId === studentId && p.categoryId === categoryId; })
-      .reduce(function(sum, p){ return sum + p.amount; }, 0);
+    return sumAmounts(PAYMENTS.filter(function(p){ return p.studentId === studentId && p.categoryId === categoryId; }));
   }
 
   function historyFor(studentId, categoryId){
@@ -707,19 +714,19 @@
       var s1Amount = cat.semester1Amount || cat.target;
       STUDENTS.forEach(function(s){
         var paid = paidFor(s.id, cat.id);
-        s1Collected += Math.min(paid, s1Amount);
-        s2Collected += Math.max(paid - s1Amount, 0);
+        s1Collected += grosze(Math.min(paid, s1Amount));
+        s2Collected += grosze(Math.max(paid - s1Amount, 0));
       });
     });
-    var s1Expenses = EXPENSES.filter(function(e){ return e.semester === 1; }).reduce(function(sum, e){ return sum + e.amount; }, 0);
-    var s2Expenses = EXPENSES.filter(function(e){ return e.semester === 2; }).reduce(function(sum, e){ return sum + e.amount; }, 0);
-    var totalPaid = PAYMENTS.reduce(function(sum, p){ return sum + p.amount; }, 0);
-    var totalExpenses = EXPENSES.reduce(function(sum, e){ return sum + e.amount; }, 0);
+    var s1Expenses = grosze(sumAmounts(EXPENSES.filter(function(e){ return e.semester === 1; })));
+    var s2Expenses = grosze(sumAmounts(EXPENSES.filter(function(e){ return e.semester === 2; })));
+    var totalPaid = sumAmounts(PAYMENTS);
+    var totalExpenses = sumAmounts(EXPENSES);
 
     var balanceRow = document.getElementById("balanceRow");
     balanceRow.hidden = false;
-    document.getElementById("balanceS1Value").textContent = money(s1Collected - s1Expenses);
-    document.getElementById("balanceS2Value").textContent = money(s2Collected - s2Expenses);
+    document.getElementById("balanceS1Value").textContent = money((s1Collected - s1Expenses) / 100);
+    document.getElementById("balanceS2Value").textContent = money((s2Collected - s2Expenses) / 100);
     document.getElementById("totalPaidValue").textContent = money(totalPaid);
     document.getElementById("totalExpensesValue").textContent = money(totalExpenses);
 
@@ -757,9 +764,7 @@
 
   function render(){
     document.getElementById("updatedDate").textContent = fmtDateTime(CLASS_INFO.updated);
-    var totalPaidAll = PAYMENTS.reduce(function(sum, p){ return sum + p.amount; }, 0);
-    var totalExpensesAll = EXPENSES.reduce(function(sum, e){ return sum + e.amount; }, 0);
-    document.getElementById("currentBalance").textContent = money(totalPaidAll - totalExpensesAll);
+    document.getElementById("currentBalance").textContent = money((grosze(sumAmounts(PAYMENTS)) - grosze(sumAmounts(EXPENSES))) / 100);
     renderCategoryPills();
     document.getElementById("pillWydatki").classList.toggle("active", ACTIVE_SECTION === "wydatki");
 
