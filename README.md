@@ -8,7 +8,7 @@ Publiczna, jednoplikowa strona HTML (`index.html`) z listą wpłat, zaległości
 
 ## Od czego apka zależy (stan na 2026-10-20)
 
-- Node, Python, menedżer pakietów, build: nic z tego. Nie ma `package.json`, kroku budowania ani zależności.
+- Node, Python, menedżer pakietów, build: nic z tego do działania strony. Testy (`tests/`) potrzebują tylko samego Node. Nie ma `package.json`, kroku budowania ani zależności.
 - Zmienne środowiskowe i sekrety: brak (`.env.example` nie jest potrzebny).
 - Zewnętrzne zasoby w czasie działania: tylko czcionki Google Fonts (Fraunces, Inter, IBM Plex Mono) ładowane z `fonts.googleapis.com`. Bez sieci strona działa na czcionkach zastępczych.
 - launchd, port, hub constellations, `~/Cowork/hub/bin/deploy`, Notion, dioda w `/status.json`: nie dotyczy. Apka nie ma żadnego zadania `pl.bolechowski.*` ani wpisu w `NAMES` w `hub/server.py`.
@@ -64,8 +64,14 @@ curl -s https://meewosh-ha.github.io/skladki/ | grep -o 'updated: "[^"]*"'
 
 1. Edytuj `index.html`: dopisz wpłaty do `PAYMENTS` lub wydatki do `EXPENSES`.
 2. Ustaw `CLASS_INFO.updated` na aktualny czas (Warszawa, format `"YYYY-MM-DDTHH:MM"`).
-3. Commit i push na `main`; Pages przebuduje się w ok. minutę.
-4. Sprawdź, że push dotarł, porównując hashe (nie ufaj `raw.githubusercontent.com` ani samej stronie, bo przez kilka minut potrafią serwować starą wersję):
+3. Uruchom testy (sam Node 18+, nic nie trzeba instalować) — sprawdzają m.in. nieznane `studentId`, literówki w id względem komentarza z nazwiskiem, `semester` inne niż 1/2, podwójne wpisy, oraz że saldo w nagłówku = S1 + S2:
+
+```bash
+cd ~/Cowork/skladki && node --test tests/*.test.mjs
+```
+
+4. Commit i push na `main`; Pages przebuduje się w ok. minutę.
+5. Sprawdź, że push dotarł, porównując hashe (nie ufaj `raw.githubusercontent.com` ani samej stronie, bo przez kilka minut potrafią serwować starą wersję):
 
 ```bash
 git hash-object index.html
